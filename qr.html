@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR Conveyor</title>
+<title>QR Check List</title>
 <link rel="stylesheet" href="style.css">
 <style>
 #out{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<div class="top"><h1>พิมพ์ QR Conveyor</h1></div>
+<div class="top"><h1>พิมพ์ QR เช็คลิสต์</h1></div>
 <div class="wrap">
   <div class="msg" id="msg"></div>
   <div class="card" id="loginBox" hidden>
@@ -29,22 +29,41 @@
 <script src="fb.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+function addSection(title) {
+  const h = document.createElement('h2'); h.textContent = title;
+  h.style.cssText = 'width:100%;text-align:center;margin:14px 0 2px;font-size:16px';
+  $('out').appendChild(h);
+}
+function addLabel(big, small, url, note) {
+  const d = document.createElement('div'); d.className = 'label';
+  d.innerHTML = '<b></b><div class="note"></div><div class="qr"></div><div class="note"></div>';
+  d.querySelector('b').textContent = big;
+  d.querySelector('.note').textContent = small;
+  d.querySelectorAll('.note')[1].textContent = note;
+  $('out').appendChild(d);
+  new QRCode(d.querySelector('.qr'), { text: url, width: 200, height: 200 });
+}
+const pageUrl = name => location.href.replace(/qr\.html.*$/, name);
 async function load() {
   try {
-    const all = await FB.get('conveyor/master') || {};
+    const conveyor = Object.values(await FB.get('conveyor/master') || {}).filter(Boolean);
+    let nozzle = [], nozzleNote = '';
+    try { nozzle = Object.values(await FB.get('conveyor/nozzle/master') || {}).filter(Boolean); }
+    catch (e) { nozzleNote = ' (อ่านรายการ Nozzle ไม่ได้)'; }
     $('loginBox').hidden = true; $('out').innerHTML = '';
-    const list = Object.values(all).filter(Boolean);
-    if (!list.length) { $('msg').textContent = 'ยังไม่มีรายการ ให้เปิดโปรแกรมซิงก์บน PC ก่อน'; return; }
-    $('msg').textContent = ''; $('btnPrint').hidden = false;
-    list.forEach(m => {
-      const d = document.createElement('div'); d.className = 'label';
-      d.innerHTML = '<b></b><div class="note"></div><div class="qr"></div><div class="note">สแกนเพื่อเช็คลิสต์ Conveyor</div>';
-      d.querySelector('b').textContent = m.machine;
-      d.querySelector('.note').textContent = 'Line ' + m.line + (m.model ? ' · ' + m.model : '');
-      $('out').appendChild(d);
-      const url = location.href.replace(/qr\.html.*$/, 'conveyor.html') + '?id=' + m.id;
-      new QRCode(d.querySelector('.qr'), { text: url, width: 200, height: 200 });
-    });
+    if (!conveyor.length && !nozzle.length) { $('msg').textContent = 'ยังไม่มีรายการ ให้เปิดโปรแกรมซิงก์บน PC ก่อน' + nozzleNote; return; }
+    $('msg').textContent = nozzle.length ? '' : 'ยังไม่มีรายการ Dispensing Nozzle (ต้องอัปเดตโปรแกรมซิงก์บน PC ก่อน)' + nozzleNote;
+    $('btnPrint').hidden = false;
+    if (conveyor.length) {
+      addSection('Conveyor');
+      conveyor.forEach(m => addLabel(m.machine, 'Line ' + m.line + (m.model ? ' · ' + m.model : ''),
+        pageUrl('conveyor.html') + '?id=' + m.id, 'สแกนเพื่อเช็คลิสต์ Conveyor'));
+    }
+    if (nozzle.length) {
+      addSection('Change Dispensing Nozzle');
+      nozzle.forEach(m => addLabel('Line ' + m.line, (m.model ? 'Model ' + m.model + ' · ' : '') + 'เครื่อง 1-5',
+        pageUrl('nozzle.html') + '?id=' + m.id, 'สแกนเพื่อเช็คลิสต์ Dispensing Nozzle'));
+    }
   } catch (e) { $('loginBox').hidden = false; $('msg').textContent = 'กรุณาเข้าสู่ระบบ'; }
 }
 $('btnLogin').onclick = async () => {

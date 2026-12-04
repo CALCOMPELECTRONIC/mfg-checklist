@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1.0'>
+<title>Change dispensing nozzle check list</title>
+<style>
+  :root{--bg:#eaf0fa;--surface:#c9d9f2;--surface2:#a9c1e8;--border:#5b84c4;--text:#000;--muted:#1a3a6b;--hol-bg:#cfd8dc;--hol-text:#546e7a;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;padding-bottom:22px;}
+  .topbar{background:var(--surface);border-bottom:2px solid var(--border);padding:0 20px;height:50px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;}
+  .btn-back{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);color:#000;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:13px;font-family:'Segoe UI',sans-serif;}
+  .btn-back:hover{background:rgba(255,255,255,.8);}
+  .topbar-title{font-size:14px;font-weight:700;color:#1a3a6b;}
+  .clock-badge{font-size:12px;color:#1a3a6b;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);padding:3px 10px;border-radius:6px;margin-left:6px;}
+  .btn{padding:7px 16px;border:none;border-radius:6px;font-family:'Segoe UI',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;}
+  .btn-save{background:#1f4e9c;color:#fff;margin-left:auto;}.btn-save:hover{background:#163b78;}
+  .btn-xls{background:rgba(255,255,255,.55);color:#1a3a6b;border:1px solid rgba(255,255,255,.7);margin-left:8px;}.btn-xls:hover{background:rgba(255,255,255,.8);}
+  .header-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;}
+  .fg{display:flex;flex-direction:column;gap:4px;}
+  .fg label{font-size:10px;font-weight:700;color:#1a3a6b;text-transform:uppercase;letter-spacing:.6px;}
+  .fg input,.fg select{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.8);border-radius:6px;color:#000;font-family:'Segoe UI',sans-serif;font-size:13px;padding:6px 10px;outline:none;min-width:130px;}
+  .fg input:focus,.fg select:focus{border-color:#ffe082;background:rgba(255,255,255,.9);}
+  .loc-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 20px 12px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;}
+  .loc-bar .fg input{min-width:170px;}
+  .form-header{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:12px 20px 0;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .form-header .company{font-size:13px;font-weight:700;color:#1a3a6b;}
+  .form-header .title{font-size:11px;color:var(--muted);margin-top:3px;}
+  .gp-mark{font-size:30px;font-weight:800;color:#00b050;line-height:1;letter-spacing:1px;}
+  .stat-bar{padding:10px 20px 0;display:flex;gap:10px;}
+  .sc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;flex:1;}
+  .sc-lbl{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+  .sc-val{font-size:18px;font-weight:700;margin-top:2px;}
+  .tbl-outer{margin:12px 20px 0;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .tbl-scroll{overflow:auto;max-height:calc(100vh - 380px);padding:10px;}
+  .tbl-scroll::-webkit-scrollbar{width:8px;height:8px;}
+  .tbl-scroll::-webkit-scrollbar-thumb{background:#5b84c4;border-radius:4px;}
+  table.day-tbl{width:calc(var(--lw) + 48 * var(--cw));border-collapse:collapse;table-layout:fixed;background:#fff;border:2px solid #34475f;margin-bottom:14px;}
+  table.day-tbl th,table.day-tbl td{border:1px solid #6b7f99;}
+  table.day-tbl thead th{background:#c5cfe0;color:#1a2b4a;font-size:12px;font-weight:700;text-align:center;padding:3px 1px;}
+  table.day-tbl thead th.th-label{font-size:13px;}
+  table.day-tbl thead th.th-day{background:#fff;vertical-align:top;}
+  table.day-tbl thead th.th-holiday{background:var(--hol-bg);color:var(--hol-text);}
+  table.day-tbl thead th.th-off{background:#b0b8c4;}
+  table.day-tbl thead th.th-sub{background:#e9eef8;font-size:10px;font-weight:700;padding:1px 0;}
+  table.day-tbl thead th .wd{display:block;font-size:9px;font-weight:600;opacity:.7;margin-bottom:2px;}
+  button.fill-sel{display:block;width:100%;height:18px;background:#e9eef8;border:1px solid var(--border);border-radius:3px;color:var(--muted);font-family:'Segoe UI',sans-serif;font-size:10px;font-weight:700;text-align:center;cursor:pointer;padding:0;line-height:16px;}
+  button.fill-sel:hover{background:#fff3c4;}
+  table.day-tbl tbody td{padding:0;vertical-align:middle;height:46px;}
+  table.day-tbl tbody td.td-label{font-size:12px;color:#1a2b4a;padding:3px 6px;background:#fff;}
+  table.day-tbl tbody td.td-label.sign{text-align:center;background:#e4e9f2;font-size:11px;font-weight:700;height:34px;}
+  .lbl-wrap{display:flex;flex-direction:column;gap:3px;}
+  .lbl-wrap b{font-size:13px;}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+  .fillw{width:46px;flex:none;}
+  .loc{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted);}
+  input.loc-in{flex:1;min-width:0;height:18px;background:transparent;border:none;border-bottom:1px dotted #6b7f99;outline:none;font-family:'Segoe UI',sans-serif;font-size:11px;font-weight:600;color:#000;padding:0 2px;}
+  input.loc-in:focus{background:rgba(255,224,130,.4);}
+  .sgn-lbl{display:flex;align-items:stretch;font-size:10px;line-height:1.2;}
+  .sgn-lbl span{flex:1;padding-right:4px;border-right:1px solid #6b7f99;}
+  .sgn-lbl b{padding-left:4px;display:flex;align-items:center;}
+  td.td-hol{background:var(--hol-bg)!important;}
+  td.td-off{background:#b0b8c4;}
+  td.td-na{background:#e7e6e6;text-align:center;font-weight:700;color:var(--hol-text);font-size:14px;}
+  div.cell-mk{display:flex;align-items:center;justify-content:center;width:100%;height:44px;font-family:'Segoe UI',sans-serif;font-size:13px;font-weight:700;color:#000;cursor:pointer;user-select:none;}
+  div.cell-mk:hover{background:rgba(255,224,130,.35);}
+  div.cell-mk.cell-active,input.cell-txt.cell-active{background:#fff3c4;}
+  div.cell-mk.mk-OK{color:#1b7a3c;}
+  div.cell-mk.mk-NG{color:#c0392b;}
+  div.cell-mk.mk-REPAIR{color:#e07b00;}
+  div.cell-mk.mk-NOLINE{color:#607d8b;}
+  div.cell-mk.mk-H{color:#546e7a;}
+  div.cell-mk.mk-NA{color:#6a1b9a;font-size:10px;}
+  input.cell-txt{width:100%;height:100%;min-height:32px;background:transparent;border:none;outline:none;font-family:'Segoe UI',sans-serif;font-size:9px;font-weight:600;color:#000;text-align:center;padding:0;}
+  input.cell-txt:focus{background:rgba(255,224,130,.4);}
+  input.cell-txt::placeholder{color:var(--hol-text);font-weight:700;}
+  input.cell-txt.ap-in{font-size:11px;font-weight:700;min-height:44px;}
+  .sym-pop{position:fixed;display:none;z-index:10000;gap:4px;align-items:center;background:#e9eef8;border:1px solid var(--border);border-radius:8px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);}
+  .sym-pop button{min-width:30px;height:26px;padding:0 8px;border:1px solid var(--border);border-radius:5px;background:#fff;color:#1a2b4a;font-family:'Segoe UI',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+  .sym-pop button:hover{background:#fff3c4;}
+  .sym-pop button.clr{padding:0 10px;}
+  .appr-bar{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:12px 20px 0;padding:10px 16px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;}
+  .footer-bar{position:sticky;bottom:22px;background:var(--surface);border-top:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:20px;margin-top:12px;flex-wrap:wrap;}
+  .notes{font-size:12px;color:#1a2b4a;line-height:1.7;}
+  .notes b{font-size:13px;}
+  .docno{margin-left:auto;font-size:12px;font-weight:700;color:#1f4aa8;}
+  .credit-bar{position:fixed;bottom:0;left:0;right:0;height:22px;background:linear-gradient(90deg,var(--surface2),var(--surface));border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;padding:0 18px;z-index:9999;pointer-events:none;}
+  .credit-text{font-size:10px;color:var(--muted);letter-spacing:.6px;}
+  .credit-brand{font-weight:700;color:#1a3a6b;opacity:.7;}
+
+  :root{--lw:150px;--cw:30px;}
+  #status{margin:10px 20px 0;padding:9px 12px;border-radius:8px;background:#fff3c4;font-size:13px;font-weight:600;}
+  #status:empty{display:none;}
+  [hidden]{display:none!important;}
+  .login{position:fixed;inset:0;background:var(--bg);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .login div{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;}
+  .login input,.login button{font-size:16px;padding:10px;border-radius:6px;border:1px solid var(--border);}
+  .login button{background:#1f4e9c;color:#fff;font-weight:700;}
+  col.cl{width:var(--lw);}col.cd{width:var(--cw);}
+  td.pending{box-shadow:inset 0 0 0 3px #f5a623;}
+  td.changed{box-shadow:inset 0 0 0 3px #1f4e9c;}
+  input.pending{box-shadow:0 0 0 3px #f5a623;}
+  select:disabled,input:disabled,button.fill-sel:disabled{opacity:.35;}
+  div.cell-mk.off{pointer-events:none;background:#f1f3f6;}
+  .footer-bar{position:static;}
+  .tbl-scroll{max-height:72vh;position:relative;}
+  table.day-tbl thead th.th-label,table.day-tbl tbody td.td-label,table.day-tbl thead th.th-sub:first-child{position:sticky;left:0;z-index:3;}
+  table.day-tbl thead th.th-sub:first-child{background:#e9eef8;}
+  @media (max-width:700px){
+    :root{--lw:118px;--cw:38px;}
+    .topbar{padding:0 10px;gap:6px;}
+    .topbar-title{font-size:11px;line-height:1.3;}
+    .clock-badge{display:none;}
+    .header-bar{padding:10px;gap:8px;}
+    .fg{flex:1 1 45%;}
+    .fg input,.fg select{min-width:0!important;width:100%!important;font-size:16px;}
+    .form-header,.tbl-outer,.appr-bar,#status{margin-left:6px;margin-right:6px;}
+    .appr-bar{gap:10px;padding:10px;}
+    .appr-bar .fg{flex:1 1 100%;}
+    .stat-bar{padding:8px 6px 0;gap:4px;flex-wrap:wrap;}
+    .sc{padding:5px 6px;min-width:0;flex:1 1 30%;}
+    .sc-lbl{font-size:8px;letter-spacing:0;}
+    .tbl-scroll{padding:0;}
+    table.day-tbl thead th.th-label{font-size:11px;}
+    table.day-tbl tbody td.td-label{font-size:11px;padding:2px 3px;}
+    .lbl-wrap b{font-size:12px;}
+    .fillw{width:34px;}
+    button.fill-sel{height:24px;}
+    input.loc-in{height:24px;font-size:16px;}
+    input.cell-txt{font-size:16px;}
+    input.cell-txt.ap-in{font-size:13px;}
+    div.cell-mk{font-size:15px;}
+    .footer-bar{padding:10px;}
+    .sym-pop{flex-wrap:wrap;justify-content:center;max-width:250px;}
+    .sym-pop button{min-width:52px;height:42px;font-size:17px;}
+  }
+</style>
+</head>
+<body>
+<div class='topbar'>
+  <span class='topbar-title'>&#128167; Change dispensing nozzle check list &mdash; 4CA-334T.01</span>
+  <span class='clock-badge' id='clk'>--:--:--</span>
+  <button class='btn btn-save' onclick='saveData()'>&#128190; Save</button>
+</div>
+
+<div id='status'></div>
+<div class='header-bar'>
+  <div class='fg'><label>Line</label><select id='line' onchange='onLineChange()'></select></div>
+  <div class='fg'><label>Model</label><select id='model'></select></div>
+  <div class='fg'><label>Month</label>
+    <select id='selMonth'>
+      <option value='1'>January</option><option value='2'>February</option><option value='3'>March</option>
+      <option value='4'>April</option><option value='5'>May</option><option value='6'>June</option>
+      <option value='7'>July</option><option value='8'>August</option><option value='9'>September</option>
+      <option value='10'>October</option><option value='11'>November</option><option value='12'>December</option>
+    </select>
+  </div>
+  <div class='fg'><label>Year</label><input type='number' id='selYear' style='width:90px;min-width:90px;' min='2020' max='2099'></div>
+  <div class='fg' style='align-self:flex-end;'>
+    <span style='font-size:11px;color:#1a3a6b;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);padding:6px 12px;border-radius:6px;'>
+      &#127958; Holidays (Sun + company): <b id='holCount'>&mdash;</b> day(s)
+    </span>
+  </div>
+  <button class='btn' style='background:#1f4e9c;color:#fff;align-self:flex-end;' onclick='renderChecklist(false)'>&#128260; Generate</button>
+</div>
+<div class='form-header'>
+  <div>
+    <div class='company'>Cal-Comp Electronics (Thailand) Public Company Limited</div>
+    <div class='title'>Change dispensing nozzle check list Product : A19 &nbsp;|&nbsp; <b id='dispInfo'>&mdash;</b> &nbsp;|&nbsp; <b id='dispMonthYear'>&mdash;</b></div>
+  </div>
+  <div class='gp-mark'>GP</div>
+</div>
+<div class='stat-bar'>
+  <div class='sc'><div class='sc-lbl'>Marks Filled</div><div class='sc-val' id='statFilled'>0</div></div>
+  <div class='sc'><div class='sc-lbl'>Good ( / )</div><div class='sc-val' id='statOK' style='color:#1b7a3c;'>0</div></div>
+  <div class='sc'><div class='sc-lbl'>Not good ( X )</div><div class='sc-val' id='statNG' style='color:#c0392b;'>0</div></div>
+  <div class='sc'><div class='sc-lbl'>Days Recorded</div><div class='sc-val' id='statDays' style='color:#1a3a6b;'>0</div></div>
+  <div class='sc'><div class='sc-lbl'>Holiday Days</div><div class='sc-val' id='statHol' style='color:#546e7a;'>0</div></div>
+</div>
+<div class='tbl-outer'>
+  <div class='tbl-scroll' id='checklistWrap'>
+    <div style='text-align:center;padding:50px;color:var(--muted);font-size:13px;'>Please select Line, Month and Year, then click Generate</div>
+  </div>
+</div>
+<div class='appr-bar'>
+  <div class='fg'><label>ผู้ที่ทำการจัดทำ (รหัสพนักงาน)</label><input type='text' id='prepBy' maxlength='50' oninput='onApprInput(this)'></div>
+  <div class='fg'><label>ผู้ที่ทำการตรวจสอบ (รหัสพนักงาน)</label><input type='text' id='checkBy' maxlength='50' oninput='onApprInput(this)'></div>
+  <div class='fg'><label>ผู้ที่ทำการอนุมัติ (รหัสพนักงาน)</label><input type='text' id='approveBy' maxlength='50' oninput='onApprInput(this)'></div>
+</div>
+<div class='footer-bar'>
+  <div class='notes'>
+    <div><b>หมายเหตุ :</b> &nbsp; ดี = / &nbsp;&nbsp; ไม่ดี = X &nbsp;&nbsp; ซ่อมเสร็จ = O &nbsp;&nbsp; ปิดสายการผลิต = &#9651; &nbsp;&nbsp; วันหยุด = H &nbsp;&nbsp; ไม่ใช้ = NA</div>
+    <div><b>note :</b> &nbsp; Good = / &nbsp;&nbsp; not good = X &nbsp;&nbsp; Repaired = O &nbsp;&nbsp; Close the production line = &#9651; &nbsp;&nbsp; Holiday = H &nbsp;&nbsp; Not use = NA</div>
+  </div>
+  <span class='docno'>4CA-334T.01</span>
+</div>
+
+<div class='login' id='login' hidden><div>
+  <b>Change dispensing nozzle &mdash; เข้าสู่ระบบ</b>
+  <input id='email' type='email' placeholder='อีเมลสำหรับมือถือ' autocomplete='username'>
+  <input id='pass' type='password' placeholder='รหัสผ่าน' autocomplete='current-password'>
+  <button id='btnLogin'>เข้าสู่ระบบ</button>
+  <span id='loginMsg' style='color:#c0392b;font-size:13px;'></span>
+</div></div>
+
+<div class='credit-bar'><span class='credit-text'>Developed by <span class='credit-brand'>&nbsp;CCET-CA&nbsp;</span> &copy; 2026</span></div>
+
+<div class='sym-pop' id='symPop'></div>
+
+<script src='config.js'></script>
+<script src='fb.js'></script>
+<script>
+const MONTHS=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const WDAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const SLOT_NAMES=['T1','T2','T3'];
+const MACHINES=[1,2,3,4,5];
+const AIR=6;   // MachineNo ของแถว Air pressure value
+const MARK_OPTIONS=[
+  {v:'',label:''},
+  {v:'OK',label:'/'},
+  {v:'NG',label:'X'},
+  {v:'REPAIR',label:'O'},
+  {v:'NOLINE',label:'△'},
+  {v:'H',label:'H'},
+  {v:'NA',label:'NA'}
+];
+
+let markMap={}, signMap={}, locs=['','','','',''];
+let _holidaySet=new Set(), _year=0, _month=0, _dirty=false;
+let dirtyMarks=new Set(), dirtySigns=new Set(), dirtyHdr=new Set(), _hdr=null;   // ช่องที่แก้ และหัวเอกสารตอนกด Generate
+let MASTER=[];   // [{line, model}] จากตาราง NozzleChk_Master
+
+function b64ToUtf8(b64){
+  try{
+    const bin=atob(b64), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }catch(e){return atob(b64);}
+}
+function esc(s){return (s===null||s===undefined?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/\x22/g,'&quot;');}
+function val(id){return document.getElementById(id).value.trim();}
+function post(obj){ if(obj.action==='loadOrCreate') webLoad(); else if(obj.action==='save') webSave(obj); }
+function mk(m,d,s){return m+'|'+d+'|'+s;}
+function dim(){return new Date(_year,_month,0).getDate();}
+function allDays(){return Array.from({length:dim()},(_,i)=>i+1);}
+
+(function(){
+  const n=new Date();
+  document.getElementById('selMonth').value=n.getMonth()+1;
+  document.getElementById('selYear').value=n.getFullYear();
+  setInterval(()=>{document.getElementById('clk').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false});},1000);
+})();
+
+// ── Drop-down Line / Model จาก Master ──
+function uniq(a){return [...new Set(a)].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));}
+function fillSel(id,items,cur,ph){
+  const el=document.getElementById(id);
+  const list=items.slice();
+  if(cur && list.indexOf(cur)<0) list.push(cur);   // เอกสารเก่าที่ไม่อยู่ใน Master ยังเปิดได้
+  el.innerHTML=`<option value=''>${esc(ph)}</option>`+list.map(v=>`<option value='${esc(v)}'>${esc(v)}</option>`).join('');
+  el.value=cur||'';
+}
+function rebuildSelects(line,model){
+  const lines=uniq(MASTER.map(r=>r.line));
+  fillSel('line',lines,line,lines.length?'-- Select Line --':'-- No master data --');
+  const models=uniq(MASTER.filter(r=>r.line===line && r.model).map(r=>r.model));
+  fillSel('model',models,model,'-- Select Model --');
+}
+function onLineChange(){ rebuildSelects(val('line'),''); }
+function setMasterB64(b64){
+  try{ MASTER=JSON.parse(b64ToUtf8(b64)); }catch(e){ MASTER=[]; }
+  rebuildSelects(val('line'),val('model'));
+}
+rebuildSelects('','');
+
+// ── Location ของแต่ละเครื่อง (กรอกในช่องตารางโดยตรง) ──
+function onLocInput(i,el){
+  locs[i-1]=el.value; dirtyHdr.add('l'+i); _dirty=true;
+  document.querySelectorAll(`input.loc-in[data-i='${i}']`).forEach(x=>{ if(x!==el) x.value=el.value; });
+}
+const APPR_KEY={prepBy:'prep',checkBy:'check',approveBy:'approve'};
+function onApprInput(el){ dirtyHdr.add(APPR_KEY[el.id]); _dirty=true; }
+function setAppr(p){
+  document.getElementById('prepBy').value=(p&&p.prepBy)||'';
+  document.getElementById('checkBy').value=(p&&p.checkBy)||'';
+  document.getElementById('approveBy').value=(p&&p.approveBy)||'';
+}
+function setLocs(arr){
+  for(let i=0;i<5;i++) locs[i]=(arr&&arr[i])||'';
+}
+
+// ── Generate: ขอวันหยุด + ข้อมูลเดิม (ถ้ามี) จาก C# ──
+function renderChecklist(force){
+  try{
+    const line=val('line'), model=val('model');
+    const month=parseInt(document.getElementById('selMonth').value);
+    const year=parseInt(document.getElementById('selYear').value);
+    if(!line){alert('Please select Line');return;}
+    if(!year||year<2000){alert('Please enter a valid Year');return;}
+    if(_dirty && !force && !confirm('There are unsaved changes. Generate will reload data from the database. Continue?')) return;
+    _month=month; _year=year;
+    _hdr={line, model, month, year};
+    document.getElementById('dispInfo').textContent=line+(model?' | '+model:'');
+    document.getElementById('dispMonthYear').textContent=MONTHS[month]+' '+year;
+    document.getElementById('holCount').textContent='...';
+    post({action:'loadOrCreate', line, model, month, year});
+  }catch(ex){console.error('renderChecklist',ex);}
+}
+
+function readData(payload){
+  markMap={}; signMap={};
+  (payload.marks||[]).forEach(r=>{
+    const m=r.MachineNo||r.machineNo, d=r.Day||r.day, s=r.Slot||r.slot, v=r.Mark||r.mark;
+    if(m&&d&&s&&v) markMap[mk(m,d,s)]=v;
+  });
+  (payload.signs||[]).forEach(r=>{
+    const d=r.Day||r.day, s=r.Slot||r.slot, v=r.SignBy||r.signBy||'';
+    if(d&&s&&v) signMap[d+'|'+s]=v;
+  });
+}
+
+function applySessionB64(b64){
+  try{
+    const payload=JSON.parse(b64ToUtf8(b64));
+    _holidaySet=new Set(payload.holidays||[]);
+    if(payload.sessionFound){ readData(payload); setLocs(payload.locs); setAppr(payload); }
+    else { readData({}); }   // เอกสารใหม่: คง Location ที่พิมพ์ไว้
+  }catch(e){
+    console.error('applySessionB64',e);
+    _holidaySet=new Set(); markMap={}; signMap={};
+  }
+  _dirty=false; dirtyMarks.clear(); dirtySigns.clear(); dirtyHdr.clear();
+  try{
+    const found=!!JSON.parse(b64ToUtf8(b64)).sessionFound;
+    if(!found){
+      locs.forEach((x,i)=>{ if((x||'').trim()) dirtyHdr.add('l'+(i+1)); });
+      Object.keys(APPR_KEY).forEach(id=>{ if(val(id)) dirtyHdr.add(APPR_KEY[id]); });
+    }
+  }catch(e){}
+  document.getElementById('holCount').textContent=_holidaySet.size;
+  drawTable();
+}
+
+// เปิดจากรายการ: ใส่ค่าหัวฟอร์มแล้ว Generate (บังคับ)
+function loadSessionB64(b64){
+  try{
+    const d=JSON.parse(b64ToUtf8(b64));
+    rebuildSelects(d.line||'', d.model||'');
+    document.getElementById('selMonth').value=d.month||(new Date().getMonth()+1);
+    document.getElementById('selYear').value=d.year||new Date().getFullYear();
+    renderChecklist(true);
+  }catch(ex){console.error('loadSessionB64',ex);}
+}
+
+// ── แถบเครื่องหมายแบบลอย (/  X  O  △  H  NA  Clear) ──
+// แถว Air pressure ไม่มีปุ่ม / (ดี) เพราะต้องพิมพ์ค่าแรงดันลมแทน
+let _pop=null;   // {kind, args, el, air}
+function symBtns(air){
+  return MARK_OPTIONS.filter(o=>o.v!==''&&!(air&&o.v==='OK'))
+    .map(o=>`<button type='button' data-v='${o.v}'>${o.label}</button>`).join('')
+    +`<button type='button' class='clr' data-v='__CLEAR__'>Clear</button>`;
+}
+function openPop(el,kind,args,air){
+  closePop();
+  const pop=document.getElementById('symPop');
+  pop.innerHTML=symBtns(air);
+  pop.style.display='flex';
+  _pop={kind:kind,args:args,el:el,air:air};
+  el.classList.add('cell-active');
+  const r=el.getBoundingClientRect();
+  const pw=pop.offsetWidth, ph=pop.offsetHeight;
+  let x=r.left, y=r.bottom+4;
+  if(x+pw>window.innerWidth-8) x=window.innerWidth-pw-8;
+  if(x<8) x=8;
+  const vv=window.visualViewport, vh=vv?vv.height:window.innerHeight;
+  if(air||y+ph>vh-28) y=r.top-ph-4;
+  if(y<4) y=4;
+  pop.style.left=x+'px'; pop.style.top=y+'px';
+}
+function closePop(){
+  const pop=document.getElementById('symPop');
+  pop.style.display='none';
+  if(_pop&&_pop.el) _pop.el.classList.remove('cell-active');
+  _pop=null;
+}
+function applyPop(p,v){
+  if(p.kind==='cell') setMark(p.args[0],p.args[1],p.args[2],v);
+  else if(p.kind==='air') setMark(AIR,p.args[0],p.args[1],v);
+  else if(p.kind==='fillDay') applyFill(MACHINES,[p.args[0]],v);
+  else if(p.kind==='fillMachine') applyFill([p.args[0]],allDays(),v);
+  else if(p.kind==='fillAir') applyFill([AIR],allDays(),v);
+}
+function openCell(m,d,s,el){ openPop(el,'cell',[m,d,s],false); }
+function openAir(d,s,el){ openPop(el,'air',[d,s],true); try{el.select();}catch(x){} }
+function openFillDay(d,el){ openPop(el,'fillDay',[d],false); }
+function openFillMachine(m,el){ openPop(el,'fillMachine',[m],false); }
+function openFillAir(el){ openPop(el,'fillAir',[],true); }
+
+function fillBtn(onclick,title){
+  return `<button type='button' class='fill-sel' title='${title}' onclick='${onclick}'>&#9660;</button>`;
+}
+
+function symOf(v){
+  const o=MARK_OPTIONS.find(x=>x.v===v&&v!=='');
+  return o?o.label:(v||'');
+}
+
+function effMark(m,d,s){
+  const v=markMap[mk(m,d,s)];
+  if(v) return v;
+  return _holidaySet.has(d)?'H':'';
+}
+
+// สร้าง 1 บล็อก (16 วัน): บล็อก 1 = วันที่ 1-16, บล็อก 2 = 17-31 + ช่อง NA
+function buildBlock(from,to,first){
+  const n=dim();
+  let h=`<table class='day-tbl'><colgroup><col class='cl'>`+`<col class='cd'>`.repeat(48)+`</colgroup><thead>`;
+  if(first) h+=`<tr><th class='th-label'>DESCRIPTION</th><th class='th-label' colspan='48'>DATE</th></tr>`;
+
+  h+=`<tr><th class='th-label'>Machine name</th>`;
+  for(let i=0;i<16;i++){
+    const d=from+i;
+    if(d>to){ h+=`<th class='th-day' colspan='3'></th>`; continue; }
+    const off=d>n, isH=!off&&_holidaySet.has(d);
+    const wd=off?'':WDAY[new Date(_year,_month-1,d).getDay()];
+    h+=`<th class='th-day ${isH?'th-holiday':''} ${off?'th-off':''}' data-d='${d}' colspan='3'>${d}<span class='wd'>${wd}</span>`
+      +((isH||off)?'':fillBtn('openFillDay('+d+',this)','Select all machines / T1-T3 for day '+d))+`</th>`;
+  }
+  h+=`</tr><tr><th class='th-sub'></th>`;
+  for(let i=0;i<16;i++){
+    const d=from+i;
+    if(d>to){ h+=`<th class='th-sub' colspan='3'></th>`; continue; }
+    h+=SLOT_NAMES.map(s=>`<th class='th-sub'>${s}</th>`).join('');
+  }
+  h+='</tr></thead><tbody>';
+
+  MACHINES.forEach(m=>{
+    h+=`<tr><td class='td-label'><div class='lbl-wrap'>`
+      +`<div class='mrow'><b>Machine ${m}</b><span class='fillw'>`+fillBtn('openFillMachine('+m+',this)','Select all days / T1-T3 for machine '+m)+`</span></div>`
+      +`<span class='loc'>Location : <input class='loc-in' type='text' data-i='${m}' value='${esc(locs[m-1])}' maxlength='100' oninput='onLocInput(${m},this)'></span></div></td>`;
+    for(let i=0;i<16;i++){
+      const d=from+i;
+      if(d>to){ if(m===1) h+=`<td class='td-na' colspan='3' rowspan='7'>NA</td>`; continue; }
+      if(d>n){ h+=`<td class='td-off' colspan='3'></td>`; continue; }
+      const isH=_holidaySet.has(d);
+      for(let s=1;s<=3;s++){
+        const cur=effMark(m,d,s);
+        h+=`<td class='${isH&&cur==='H'?'td-hol':''}'><div class='cell-mk mk-${cur}' data-k='${m}|${d}|${s}' title='Machine ${m} - day ${d} - T${s}' onclick='openCell(${m},${d},${s},this)'>${esc(symOf(cur))}</div></td>`;
+      }
+    }
+    h+='</tr>';
+  });
+
+  // แถว Air pressure value (Spec: 0.4 to 0.6 Mpa): พิมพ์ค่าได้ หรือเลือกเครื่องหมาย (ไม่มี /)
+  h+=`<tr><td class='td-label'><div class='lbl-wrap'>`
+    +`<div class='mrow'><b style='font-size:11px;'>Air pressure value</b><span class='fillw'>`+fillBtn('openFillAir(this)','Select all days / T1-T3 for Air pressure value')+`</span></div>`
+    +`<span class='loc' style='font-size:10px;'>(Spec: 0.4 to 0.6 Mpa)</span></div></td>`;
+  for(let i=0;i<16;i++){
+    const d=from+i;
+    if(d>to) continue;   // ช่อง NA ครอบคลุมแถวนี้อยู่แล้ว
+    if(d>n){ h+=`<td class='td-off' colspan='3'></td>`; continue; }
+    const isH=_holidaySet.has(d);
+    for(let s=1;s<=3;s++){
+      const cur=effMark(AIR,d,s);
+      h+=`<td class='${isH&&cur==='H'?'td-hol':''}'><input class='cell-txt ap-in' type='text' inputmode='decimal' data-k='${AIR}|${d}|${s}' title='Air pressure - day ${d} - T${s}' value='${esc(symOf(cur))}' maxlength='10' onfocus='openAir(${d},${s},this)' oninput='onAirInput(${d},${s},this)'></td>`;
+    }
+  }
+  h+='</tr>';
+
+  // แถวลงนามแถวเดียวตามแบบฟอร์ม: ช่องละ 1 T (T1/T2/T3 ของแต่ละวัน)
+  h+=`<tr><td class='td-label sign'><div class='sgn-lbl'><span>SIGN OF MAINTENANCE</span><b>PE Review</b></div></td>`;
+  for(let i=0;i<16;i++){
+    const d=from+i;
+    if(d>to) continue;   // ช่อง NA ครอบคลุมแถวนี้อยู่แล้ว
+    if(d>n){ h+=`<td class='td-off' colspan='3'></td>`; continue; }
+    const isH=_holidaySet.has(d);
+    for(let s=1;s<=3;s++){
+      h+=`<td class='${isH?'td-hol':''}'><input class='cell-txt' type='text' data-sk='${d}|${s}' title='Sign - day ${d} - T${s}' value='${esc(signMap[d+'|'+s]||'')}' maxlength='30' placeholder='${isH?'H':''}' oninput='onSignInput(${d},${s},this)'></td>`;
+    }
+  }
+  h+='</tr>';
+  return h+'</tbody></table>';
+}
+
+function drawTable(){
+  const wrap=document.getElementById('checklistWrap');
+  if(!_year){return;}
+  closePop();
+  const keepTop=wrap.scrollTop, keepLeft=wrap.scrollLeft;
+  wrap.innerHTML=buildBlock(1,16,true)+buildBlock(17,31,false);
+  wrap.scrollTop=keepTop; wrap.scrollLeft=keepLeft;
+  updateSummary();
+}
+
+// ใส่ / ล้างเครื่องหมาย 1 ช่อง (วันหยุดที่เลือก H = ค่าเริ่มต้น ไม่ต้องเก็บ ; Clear = ลบ)
+function setMark(m,day,s,v){
+  const k=mk(m,day,s);
+  if(v===''||v==='__CLEAR__'||(v==='H'&&_holidaySet.has(day))) delete markMap[k]; else markMap[k]=v;
+  dirtyMarks.add(k);
+  _dirty=true; drawTable();
+}
+// ช่อง Air pressure: พิมพ์ค่าได้โดยตรง (ว่าง = ลบ)
+function onAirInput(day,s,el){
+  const k=mk(AIR,day,s), v=el.value.trim();
+  if(v) markMap[k]=v; else delete markMap[k];
+  dirtyMarks.add(k);
+  _dirty=true;
+}
+function onSignInput(day,s,el){
+  const k=day+'|'+s;
+  if(el.value.trim()) signMap[k]=el.value; else delete signMap[k];
+  dirtySigns.add(k);
+  _dirty=true;
+}
+// เลือกทีละกลุ่ม: ใส่เครื่องหมายใดก็ได้ (หรือ Clear) — ข้ามวันหยุด (คงเป็น H ตามค่าเริ่มต้น)
+function applyFill(machines,dayList,code){
+  machines.forEach(m=>dayList.forEach(d=>{
+    if(_holidaySet.has(d)) return;
+    for(let s=1;s<=3;s++){
+      const k=mk(m,d,s);
+      if(code==='__CLEAR__') delete markMap[k]; else markMap[k]=code;
+      dirtyMarks.add(k);
+    }
+  }));
+  _dirty=true; drawTable();
+}
+
+function updateSummary(){
+  try{
+    let filled=0, ok=0, ng=0; const days=new Set();
+    Object.keys(markMap).forEach(k=>{
+      const v=markMap[k]; if(!v) return;
+      if(k.split('|')[0]===String(AIR)) return;   // ค่า Air pressure ไม่นับรวมในสถิติเครื่องหมาย
+      filled++; days.add(k.split('|')[1]);
+      if(v==='OK') ok++; if(v==='NG') ng++;
+    });
+    document.getElementById('statFilled').textContent=filled;
+    document.getElementById('statOK').textContent=ok;
+    document.getElementById('statNG').textContent=ng;
+    document.getElementById('statDays').textContent=days.size;
+    document.getElementById('statHol').textContent=_holidaySet.size;
+  }catch(ex){console.error('updateSummary',ex);}
+}
+
+function collect(){
+  const marks=Object.keys(markMap).filter(k=>markMap[k]).map(k=>{const p=k.split('|');return {machineNo:+p[0],day:+p[1],slot:+p[2],mark:markMap[k]};});
+  const signs=Object.keys(signMap).map(k=>{const p=k.split('|');return {day:+p[0],slot:+p[1],signBy:(signMap[k]||'').trim()};}).filter(x=>x.signBy);
+  return {line:val('line'),model:val('model'),
+          month:parseInt(document.getElementById('selMonth').value),
+          year:parseInt(document.getElementById('selYear').value),
+          locs:locs.map(x=>(x||'').trim()),prepBy:val('prepBy'),checkBy:val('checkBy'),approveBy:val('approveBy'),marks,signs};
+}
+function saveData(){
+  const d=collect();
+  if(!d.line){alert('Please select Line');return;}
+  if(!document.querySelector('table.day-tbl')){alert('Please click Generate first');return;}
+  if(!_hdr){alert('Please click Generate first');return;}
+  if(!dirtyMarks.size && !dirtySigns.size && !dirtyHdr.size){alert('No changes to save');return;}
+  Object.assign(d,_hdr);
+  d.markChanges=[...dirtyMarks].map(k=>{const p=k.split('|');return {machineNo:+p[0],day:+p[1],slot:+p[2],mark:markMap[k]||''};});
+  d.signChanges=[...dirtySigns].map(k=>{const p=k.split('|');return {day:+p[0],slot:+p[1],signBy:(signMap[k]||'').trim()};});
+  const h={};
+  dirtyHdr.forEach(key=>{
+    if(key[0]==='l') h[key]=(locs[+key.slice(1)-1]||'').trim();
+    else h[key]=val(key==='prep'?'prepBy':key==='check'?'checkBy':'approveBy');
+  });
+  d.hdrChanges=h;
+  d.action='save'; post(d);
+}
+function exportExcel(){
+  const d=collect();
+  if(!d.line){alert('Please select Line');return;}
+  d.action='export'; post(d);
+}
+function onSaveSuccess(){ _dirty=false; renderChecklist(true); }   // โหลดใหม่ จะเห็นข้อมูลจากมือถือด้วย
+function goBack(){ post({action:'back'}); }
+
+// แถบเครื่องหมายลอย: กดปุ่ม = ใส่เครื่องหมายแล้วปิด / คลิกที่อื่น, Esc, Tab, Enter, เลื่อนหน้า = ปิด
+(function(){
+  const pop=document.getElementById('symPop');
+  pop.addEventListener('mousedown',function(e){ e.preventDefault(); });   // ไม่ให้ช่องที่พิมพ์อยู่เสียโฟกัส
+  pop.addEventListener('click',function(e){
+    const b=e.target.closest('button');
+    if(!b||!_pop) return;
+    const v=b.getAttribute('data-v'), p=_pop;
+    closePop(); applyPop(p,v);
+  });
+  document.addEventListener('mousedown',function(e){
+    if(!_pop) return;
+    if(pop.contains(e.target)||(_pop.el&&_pop.el.contains(e.target))) return;
+    closePop();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(!_pop) return;
+    if(e.key==='Escape'||e.key==='Tab'||e.key==='Enter') closePop();
+  },true);
+  ['touchmove','wheel'].forEach(t=>document.addEventListener(t,function(e){ if(_pop&&!pop.contains(e.target)) closePop(); },{passive:true,capture:true}));
+})();
+
+// auto uppercase ทุกช่อง input type=text (Location / รหัสพนักงาน)
+document.addEventListener('input',function(e){
+  const t=e.target;
+  if(t && t.tagName==='INPUT' && t.type==='text'){
+    const v=t.value.toUpperCase();
+    if(v!==t.value){
+      const s=t.selectionStart,en=t.selectionEnd;
+      t.value=v;
+      try{t.setSelectionRange(s,en);}catch(x){}
+    }
+  }
+},true);
+
+// ════════ ส่วนเชื่อม Firebase (แทนส่วน C# บน PC) ════════
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const FBROOT='conveyor/nozzle';   // ใช้ path ใต้ conveyor/ เพื่อใช้ Rules เดิม
+const pending=new Map();      // ค่าที่ส่งแล้ว รอ PC บันทึกลง SQL
+let serverDoc={}, loadSeq=0, saving=false;
+
+function status(t){ $('status').textContent=t||''; }
+function masterRow(h){ return MASTER.find(r=>r.line===h.line && (r.model||'')===h.model); }
+function docPath(h){ return FBROOT+'/docs/'+masterRow(h).id+'/'+h.year+pad(h.month); }
+function allowedMonth(h){
+  const n=new Date(), p=new Date(n.getFullYear(),n.getMonth()-1,1);
+  return [n,p].some(d=>d.getFullYear()===h.year && d.getMonth()+1===h.month);
+}
+function isFuture(d){ return new Date(_year,_month-1,d) > new Date(); }
+function prefix(){ return [_hdr.line,_hdr.model,_hdr.year,_hdr.month].join('\u0001')+'\u0001'; }
+function sMark(doc,m,d,s){ return ((doc.marks||{})['d'+d]||{})['m'+m+'s'+s]||''; }
+function sSign(doc,d,s){ return ((doc.signs||{})['d'+d]||{})['s'+s]||''; }
+function sHdr(doc,k){ return (doc.hdr||{})[k]||''; }
+
+function netError(e){
+  if(e.status===401||e.status===403){ $('login').hidden=false; $('loginMsg').textContent='กรุณาเข้าสู่ระบบ'; }
+  else status('เชื่อมต่อไม่ได้: '+e.message);
+}
+
+// เอาข้อมูลจาก Firebase (บวกค่าที่ยังรอซิงก์) ลงตาราง
+function showDoc(){
+  const days=allDays(), marks=[], signs=[], pre=prefix();
+  if(serverDoc.holidays) _holidaySet=new Set(days.filter(d=>serverDoc.holidays['d'+d]));
+  else _holidaySet=new Set(days.filter(d=>new Date(_year,_month-1,d).getDay()===0));
+  const value=(key,server)=>{
+    if(!pending.has(pre+key)) return server;
+    const v=pending.get(pre+key);
+    if(v===server){ pending.delete(pre+key); return server; }
+    return v;
+  };
+  days.forEach(d=>{
+    for(let m=1;m<=AIR;m++) for(let s=1;s<=3;s++){
+      const v=value('m|'+m+'|'+d+'|'+s, sMark(serverDoc,m,d,s));
+      if(v) marks.push({machineNo:m,day:d,slot:s,mark:v});
+    }
+    for(let s=1;s<=3;s++){
+      const v=value('s|'+d+'|'+s, sSign(serverDoc,d,s));
+      if(v) signs.push({day:d,slot:s,signBy:v});
+    }
+  });
+  const hv={}; ['l1','l2','l3','l4','l5','prep','check','approve'].forEach(k=>{ hv[k]=value('h|'+k, sHdr(serverDoc,k)); });
+  readData({marks,signs});
+  setLocs([hv.l1,hv.l2,hv.l3,hv.l4,hv.l5]);
+  setAppr({prepBy:hv.prep,checkBy:hv.check,approveBy:hv.approve});
+  $('holCount').textContent=_holidaySet.size;
+  drawTable();
+}
+
+async function webLoad(){
+  const seq=++loadSeq, h=Object.assign({},_hdr);
+  _dirty=false; dirtyMarks.clear(); dirtySigns.clear(); dirtyHdr.clear();
+  markMap={}; signMap={}; _holidaySet=new Set(); setLocs([]); setAppr({}); updateSummary();
+  const wrap=$('checklistWrap');
+  const message=t=>{wrap.innerHTML="<div style='text-align:center;padding:50px 16px;font-size:13px;'>"+esc(t)+"</div>"; $('holCount').textContent='—';};
+  if(!masterRow(h)) return message('ไม่พบ Line / Model นี้ใน Master');
+  if(!allowedMonth(h)) return message('บนมือถือเปิดได้เฉพาะเดือนนี้และเดือนก่อน เดือนอื่นให้ดูบน PC');
+  message('กำลังโหลด...');
+  try{
+    const doc=await FB.get(docPath(h))||{};
+    if(seq!==loadSeq) return;
+    serverDoc=doc; status(''); showDoc();
+    const t=new Date();   // เลื่อนไปที่วันนี้ให้เลย
+    if(t.getFullYear()===_year && t.getMonth()+1===_month){
+      const th=wrap.querySelector("th.th-day[data-d='"+t.getDate()+"']");
+      if(th){
+        const tbl=th.closest('table');
+        wrap.scrollTop=tbl.offsetTop-wrap.offsetTop;
+        wrap.scrollLeft=Math.max(0,th.offsetLeft-wrap.querySelector('th.th-label').offsetWidth-th.offsetWidth);
+      }
+    }
+  }catch(e){ if(seq===loadSeq){ message('โหลดไม่สำเร็จ กด Generate อีกครั้ง'); netError(e); } }
+}
+
+// หลังวาดตาราง: ปิดวันในอนาคต, ระบายสีช่องที่แก้/รอซิงก์
+function decorate(){
+  const wrap=$('checklistWrap'), pre=prefix();
+  wrap.querySelectorAll('th.th-day').forEach(th=>{ const s=th.querySelector('button.fill-sel'); if(s&&isFuture(+th.dataset.d)) s.disabled=true; });
+  wrap.querySelectorAll('[data-k]').forEach(el=>{
+    const k=el.dataset.k, d=+k.split('|')[1], fut=isFuture(d), td=el.parentElement;
+    if(el.tagName==='INPUT') el.disabled=fut; else el.classList.toggle('off',fut);
+    td.classList.toggle('changed',dirtyMarks.has(k));
+    td.classList.toggle('pending',!dirtyMarks.has(k) && pending.has(pre+'m|'+k));
+  });
+  wrap.querySelectorAll('[data-sk]').forEach(el=>{
+    const k=el.dataset.sk;
+    el.disabled=isFuture(+k.split('|')[0]);
+    el.parentElement.classList.toggle('pending',pending.has(pre+'s|'+k));
+  });
+  wrap.querySelectorAll('input.loc-in').forEach(el=>el.classList.toggle('pending',pending.has(pre+'h|l'+el.dataset.i)));
+  Object.keys(APPR_KEY).forEach(id=>$(id).classList.toggle('pending',pending.has(pre+'h|'+APPR_KEY[id])));
+}
+const baseDraw=drawTable;
+drawTable=function(){ baseDraw(); decorate(); };
+const baseFill=applyFill;
+applyFill=function(machines,dayList,code){ baseFill(machines,dayList.filter(d=>!isFuture(d)),code); };
+
+async function webSave(data){
+  if(saving) return;
+  saving=true;
+  const h=Object.assign({},_hdr), pre=prefix(), master=masterRow(h);
+  try{
+    const doc=await FB.get(docPath(h))||{};
+    const curSign=(d,s)=>pending.has(pre+'s|'+d+'|'+s)?pending.get(pre+'s|'+d+'|'+s):sSign(doc,d,s);
+    const byDay={};
+    const day=d=>byDay[d]||(byDay[d]={marks:{},signs:{}});
+    data.markChanges.forEach(m=>{ day(m.day).marks['m'+m.machineNo+'s'+m.slot]=m.mark; });
+    data.signChanges.forEach(s=>{ day(s.day).signs['s'+s.slot]=(s.signBy||'').toUpperCase(); });
+
+    // ช่องที่ใส่ผลตรวจ ต้องมีรหัสพนักงานในแถวลงนามของ T นั้น (ตรวจให้ครบก่อนเริ่มส่ง)
+    const missing=[];
+    Object.keys(byDay).forEach(d=>{
+      const x=byDay[d];
+      for(let s=1;s<=3;s++){
+        const filled=Object.keys(x.marks).some(k=>k.slice(-1)===String(s) && x.marks[k]!=='');
+        if(!filled) continue;
+        const sign=('s'+s) in x.signs ? x.signs['s'+s] : curSign(+d,s);
+        if(!sign) missing.push('วันที่ '+d+' T'+s);
+      }
+    });
+    if(missing.length){ alert('กรุณาใส่รหัสพนักงานในแถว SIGN OF MAINTENANCE ของ\n'+missing.join(', ')); return; }
+
+    for(const d of Object.keys(byDay)){
+      const x=byDay[d];
+      const msg={type:'nozzle',masterId:+master.id,year:h.year,month:h.month,day:+d,ts:{'.sv':'timestamp'}};
+      if(Object.keys(x.marks).length) msg.marks=x.marks;
+      if(Object.keys(x.signs).length) msg.signs=x.signs;
+      await FB.post('inbox',msg);
+      Object.keys(x.marks).forEach(k=>{
+        const p=k.match(/^m(\d)s(\d)$/); let v=x.marks[k];
+        if(v==='H' && _holidaySet.has(+d)) v='';
+        pending.set(pre+'m|'+p[1]+'|'+d+'|'+p[2], v);
+        dirtyMarks.delete(p[1]+'|'+d+'|'+p[2]);
+      });
+      Object.keys(x.signs).forEach(k=>{
+        pending.set(pre+'s|'+d+'|'+k.slice(1), x.signs[k]);
+        dirtySigns.delete(d+'|'+k.slice(1));
+      });
+    }
+    const hk=Object.keys(data.hdrChanges||{});
+    if(hk.length){
+      const hdr={}; hk.forEach(k=>{ hdr[k]=(data.hdrChanges[k]||'').toUpperCase(); });
+      await FB.post('inbox',{type:'nozzle',masterId:+master.id,year:h.year,month:h.month,hdr:hdr,ts:{'.sv':'timestamp'}});
+      hk.forEach(k=>{ pending.set(pre+'h|'+k,hdr[k]); dirtyHdr.delete(k); });
+    }
+    dirtyMarks.clear(); dirtySigns.clear(); dirtyHdr.clear(); _dirty=false;
+    serverDoc=doc; showDoc();
+    status('ส่งแล้ว ✓ ช่องกรอบสีส้ม = รอโปรแกรมบน PC รับข้อมูล');
+    alert('Data sent ✓');
+  }catch(e){ alert('ส่งไม่สำเร็จ ข้อมูลที่ยังไม่ส่งยังอยู่บนหน้าจอ กด Save อีกครั้ง'); netError(e); }
+  finally{ saving=false; }
+}
+
+// ดึงข้อมูลใหม่เป็นระยะ (ไม่วาดทับขณะกำลังกรอก)
+async function refresh(){
+  if(document.hidden||saving||_dirty||!_hdr||!document.querySelector('table.day-tbl')) return;
+  if(_pop||$('checklistWrap').contains(document.activeElement)) return;
+  const seq=loadSeq;
+  try{
+    const doc=await FB.get(docPath(_hdr))||{};
+    if(seq!==loadSeq||_dirty||saving||_pop||$('checklistWrap').contains(document.activeElement)) return;
+    if(JSON.stringify(doc)!==JSON.stringify(serverDoc)){ serverDoc=doc; showDoc(); if(![...pending.keys()].some(k=>k.startsWith(prefix()))) status(''); }
+  }catch(e){}
+}
+
+// เปิดได้เฉพาะ Line + Model ตาม QR : ล็อก Line/Model และเลือกได้แค่เดือนนี้กับเดือนก่อน
+function blocked(text){
+  status(text);
+  document.querySelectorAll('.header-bar,.form-header,.stat-bar,.tbl-outer,.appr-bar,.footer-bar,.btn-save').forEach(e=>e.hidden=true);
+}
+function setupMonths(){
+  const sel=$('selMonth'), n=new Date();
+  const list=[n,new Date(n.getFullYear(),n.getMonth()-1,1)];
+  sel.innerHTML=list.map(d=>`<option value='${d.getMonth()+1}' data-year='${d.getFullYear()}'>${MONTHS[d.getMonth()+1]}</option>`).join('');
+  $('selYear').readOnly=true;
+  $('selYear').value=n.getFullYear();
+  let shown=sel.value;
+  sel.onchange=()=>{
+    if(_dirty && !confirm('ยังไม่ได้กด Save ต้องการเปลี่ยนเดือนหรือไม่')){ sel.value=shown; return; }
+    shown=sel.value; _dirty=false;
+    $('selYear').value=sel.selectedOptions[0].dataset.year;
+    renderChecklist(true);
+  };
+}
+async function start(){
+  const id=new URLSearchParams(location.search).get('id')||'';
+  if(!/^\d+$/.test(id)){ $('login').hidden=true; return blocked('กรุณาเปิดหน้านี้โดยสแกน QR ที่เครื่อง'); }
+  try{
+    const m=await FB.get(FBROOT+'/master/'+id);
+    $('login').hidden=true;
+    if(!m) return blocked('ไม่พบ Line / Model ของ QR นี้ ตรวจสอบ Master และโปรแกรมซิงก์บน PC');
+    MASTER=[m];
+    rebuildSelects(m.line,m.model||'');
+    ['line','model'].forEach(k=>$(k).disabled=true);
+    setupMonths();
+    status('');
+    renderChecklist(true);
+  }catch(e){ netError(e); }
+}
+$('btnLogin').onclick=async()=>{
+  try{ await FB.login($('email').value.trim(),$('pass').value); $('pass').value=''; $('loginMsg').textContent=''; await start(); }
+  catch(e){ $('loginMsg').textContent='อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือเชื่อมต่อไม่ได้'; }
+};
+window.addEventListener('beforeunload',e=>{ if(_dirty){ e.preventDefault(); e.returnValue=''; } });
+setInterval(refresh,8000);
+if(FB.signedIn()) start(); else $('login').hidden=false;
+
+</script>
+</body>
+</html>
