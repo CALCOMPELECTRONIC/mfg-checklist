@@ -42,7 +42,7 @@ async function load() {
       d.querySelector('b').textContent = m.machine;
       d.querySelector('.note').textContent = 'Line ' + m.line + (m.model ? ' · ' + m.model : '');
       $('out').appendChild(d);
-      const url = location.href.replace(/qr\.html.*$/, 'index.html') + '?id=' + m.id;
+      const url = location.href.replace(/qr\.html.*$/, 'conveyor.html') + '?id=' + m.id;
       new QRCode(d.querySelector('.qr'), { text: url, width: 200, height: 200 });
     });
   } catch (e) { $('loginBox').hidden = false; $('msg').textContent = 'กรุณาเข้าสู่ระบบ'; }
